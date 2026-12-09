@@ -2,7 +2,9 @@
 UZEX AI Hackathon — Telegram bot (aiogram 3.x). Strictly SQL-grounded: every number/text shown comes from uzex.db.
 
 Run:  pip install "aiogram>=3.7"
-      BOT_TOKEN=123:ABC UZEX_DB=uzex.db python bot.py
+      cp .env.example .env   # .env ichiga BOT_TOKEN ni yozing (.env GitHub'ga yuklanmaydi)
+      python bot.py
+      yoki: BOT_TOKEN=123:ABC UZEX_DB=uzex.db python bot.py
 """
 import asyncio
 import logging
@@ -25,7 +27,20 @@ from aiogram.types import (CallbackQuery, ErrorEvent, InlineKeyboardButton, Inli
                            KeyboardButton, Message, ReplyKeyboardMarkup)
 
 # ───────────────────────────── Config ─────────────────────────────
-BOT_TOKEN = os.getenv("BOT_TOKEN", "9221735709:AAFh0QHRgvu7Fb7Y2wPGLN5SyHjI--xcmbU")
+def _load_dotenv(path: str = ".env") -> None:
+    """.env faylidagi KALIT=qiymat qatorlarini muhit o'zgaruvchilariga yuklaydi (agar fayl bo'lsa)."""
+    env_file = Path(__file__).with_name(path)
+    if not env_file.exists():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+_load_dotenv()
+BOT_TOKEN = os.getenv("BOT_TOKEN", "")  # token kodda saqlanmaydi: .env faylida yoki muhit o'zgaruvchisida
 DB_PATH = os.getenv("UZEX_DB", "uzex.db")
 STATE_DB = os.getenv("STATE_DB", "bot_state.db")  # tiny separate DB for user language (main DB stays read-only)
 PAGE_SIZE = 4          # cards per page
@@ -1133,7 +1148,7 @@ async def on_error(event: ErrorEvent):
 
 async def main():
     if not BOT_TOKEN:
-        raise SystemExit("Set the BOT_TOKEN environment variable.")
+        raise SystemExit("BOT_TOKEN topilmadi: .env fayliga yoki muhit o'zgaruvchisiga yozing (.env.example ga qarang).")
     state_init()
     bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.MARKDOWN_V2))
     dp = Dispatcher()
